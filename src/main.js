@@ -1,3 +1,5 @@
+import { isLabUnlocked } from "./core/monetization.js";
+import { openPaymentModal } from "./ui/paymentModal.js";
 import './style.css';
 import { LABS } from './labs/registry.js';
 import { downloadCSV } from './core/exporter.js';
@@ -91,6 +93,17 @@ function buildControls(lab) {
 }
 
 function loadLab(lab) {
+  if (lab && !isLabUnlocked(lab.id)) {
+    openPaymentModal({
+      lab,
+      onUnlocked: () => {
+        if (typeof renderCurrentLab === "function") renderCurrentLab(lab);
+        else location.reload();
+      }
+    });
+    return;
+  }
+
   running = false;
   acc = 0;
   try { instance?.dispose?.(); } catch (_) {}
