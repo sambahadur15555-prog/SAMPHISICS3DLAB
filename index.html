@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10263a">
+  <title>SAM Physics 3D Lab</title>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">SAM</div>
+        <div>
+          <h1>Physics 3D Lab</h1>
+          <p>Class XI · 3D + 2D + Live Graph</p>
+        </div>
+      </div>
+      <span class="live"><i></i> LIVE LAB</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <span id="labUnit">UNIT 1 · MECHANICS</span>
+        <h2 id="labTitle">Simple Pendulum</h2>
+        <p id="labDesc">Determine acceleration due to gravity using a simple pendulum experiment.</p>
+
+        <div class="lab-picker">
+          <div>
+            <label for="unitSelect">Unit</label>
+            <select id="unitSelect"></select>
+          </div>
+          <div>
+            <label for="labSelect">Physics Lab</label>
+            <select id="labSelect"></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="lab">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">1. INTERACTIVE 3D MODEL</span>
+            <h2 id="labApparatus">Pendulum apparatus</h2>
+          </div>
+          <span class="three-tag">3D / WEBGL</span>
+        </div>
+
+        <div id="scene-wrap">
+          <div id="scene"></div>
+          <div class="scene-help">Drag to rotate · Pinch to zoom</div>
+          <div class="scene-controls">
+            <button id="resetView">Reset view</button>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <div class="section-heading compact">
+            <div>
+              <span class="eyebrow">2. 2D VIEW / SCHEMATIC</span>
+              <h3>2D cross-section & rays</h3>
+            </div>
+          </div>
+          <div id="diagram-wrap">
+            <canvas id="diagram2d"></canvas>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <div class="section-heading compact">
+            <div>
+              <span class="eyebrow">3. LIVE GRAPH</span>
+              <h3>Telemetry plot</h3>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart"></canvas>
+          </div>
+        </div>
+
+        <div class="control-panel">
+          <h3>Experiment controls</h3>
+          <div id="controls"></div>
+
+          <div class="actions">
+            <button id="start" class="primary">▶ Start</button>
+            <button id="pause">Ⅱ Pause</button>
+            <button id="reset" class="secondary">↻ Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="results">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">LIVE MEASUREMENTS</span>
+            <h2>Experiment results</h2>
+          </div>
+        </div>
+        <div class="metrics" id="metrics"></div>
+      </section>
+
+      <section class="results">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">MANUAL MEASUREMENT</span>
+            <h2>Stopwatch</h2>
+          </div>
+        </div>
+        <div class="stopwatch">
+          <strong id="watch">00:00.00</strong>
+          <div class="actions">
+            <button id="watchStart" class="primary">Start</button>
+            <button id="watchPause">Pause</button>
+            <button id="watchReset" class="secondary">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="results">
+        <span class="eyebrow">PHYSICS THEORY</span>
+        <h2>Key equations</h2>
+        <div id="formulas"></div>
+      </section>
+
+      <section class="results">
+        <span class="eyebrow">DATA & REPORTS</span>
+        <h2>Export experiment</h2>
+        <div class="actions">
+          <button id="csv" class="primary">Download CSV</button>
+          <button id="pdf" class="secondary">Print / Save PDF</button>
+        </div>
+      </section>
+
+      <section class="results">
+        <span class="eyebrow">ALL LABS</span>
+        <h2>Class XI Labs Directory</h2>
+        <div id="labList" class="lab-list"></div>
+      </section>
+    </main>
+
+    <footer>SAM PHYSICS 3D LAB · MECHANICS & OPTICS</footer>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
