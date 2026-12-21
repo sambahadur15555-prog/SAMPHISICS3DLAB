@@ -33,13 +33,13 @@ export function openPaymentModal({ lab, onUnlocked }) {
 
       <label style="font-size:12px;display:block;margin-bottom:4px;">योजना (Plan)</label>
       <select id="pw-tier" style="width:100%;padding:8px;border-radius:8px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:10px;">
-        <option value="test_pass">Test Update — NPR 10+ (4 slots)</option>
-        <option value="single_lab" selected>One Lab Update — NPR 50+ (6 slots)</option>
-        <option value="full_bundle">Full Lab Update — NPR 350+ (7 slots)</option>
+        <option value="test_pass">Test Update — NPR 25+ (4 slots)</option>
+        <option value="single_lab" selected>One Lab Update — NPR 99+ (6 slots)</option>
+        <option value="full_bundle">Full Lab Update — NPR 399+ (7 slots)</option>
       </select>
 
       <label style="font-size:12px;display:block;margin-bottom:4px;">रकम (NPR, + = बढी जति पनि)</label>
-      <input id="pw-amt" type="number" min="10" value="50" style="width:100%;padding:8px;border-radius:8px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:10px;box-sizing:border-box;" />
+      <input id="pw-amt" type="number" min="25" value="99" style="width:100%;padding:8px;border-radius:8px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:10px;box-sizing:border-box;" />
 
       <div id="pw-sync-box" style="background:#091a29;border:1px dashed #3d759c;border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;">
         <div id="pw-status" style="color:#ffd166;font-weight:600;">Updating Lab to enter SAM code...</div>
@@ -93,7 +93,7 @@ export function openPaymentModal({ lab, onUnlocked }) {
     rotateTimer = setInterval(() => {
       left -= 1;
       if (left <= 0) {
-        left = Math.floor(Math.random() * 6) + 5; // 5-10s
+        left = Math.floor(Math.random() * 6) + 5;
         renderSlots();
       }
       statusEl.textContent = `Updating Lab to enter SAM code (${left}s)...`;

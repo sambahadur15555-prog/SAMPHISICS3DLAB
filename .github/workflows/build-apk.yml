@@ -10,34 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
-      - name: Check Android SDK
+      - name: Generate Physics 3D App Icon
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -la "$ANDROID_HOME" || true
-
-      - name: Install, Build & Sync Capacitor
+          python3 -m pip install --quiet pillow || true
+          python3 scripts/make_physics_icon.py || true
+      - name: Build & Sync Capacitor
         run: |
           npm ci || npm install
           npm run build
           npx cap sync android
-
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:

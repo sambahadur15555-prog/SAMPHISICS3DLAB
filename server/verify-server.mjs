@@ -6,7 +6,7 @@ const SECRET_POOL = [
   'S5A3', '4SA4', '45SA', '6A66', '4444', '46S6A5', '333SA4',
   '6PS45A', '445SSA', '555SAM', '55POS55', '6HYR53S', '55SR37A'
 ];
-const MIN_MAP = { test_pass: 10, single_lab: 50, full_bundle: 350 };
+const MIN_MAP = { test_pass: 25, single_lab: 99, full_bundle: 399 };
 
 export function signCode(tierId, txnRef) {
   const idx = Math.abs(

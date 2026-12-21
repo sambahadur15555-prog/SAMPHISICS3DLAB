@@ -12,30 +12,29 @@ export const PRICING_TIERS = {
   test_pass: {
     id: 'test_pass',
     title: 'Test Pass (24h)',
-    minNpr: 10,
+    minNpr: 25,
     codeCount: 4,
     durationMs: 24 * 60 * 60 * 1000,
-    desc: 'NPR 10+ (अधिक जति पनि) — बाँकी ल्याब टेस्ट गर्न।'
+    desc: 'NPR 25+ (बढी जति पनि) — बाँकी ल्याब टेस्ट गर्न।'
   },
   single_lab: {
     id: 'single_lab',
     title: 'One Lab Update (Lifetime)',
-    minNpr: 50,
+    minNpr: 99,
     codeCount: 6,
     durationMs: null,
-    desc: 'NPR 50+ — १ वटा ल्याब सधैँका लागि अनलक।'
+    desc: 'NPR 99+ — १ वटा ल्याब सधैँका लागि अनलक।'
   },
   full_bundle: {
     id: 'full_bundle',
     title: 'Full Lab Update (All 33)',
-    minNpr: 350,
+    minNpr: 399,
     codeCount: 7,
     durationMs: null,
-    desc: 'NPR 350+ — सबै ३३ ल्याब सधैँका लागि अनलक।'
+    desc: 'NPR 399+ — सबै ३३ ल्याब सधैँका लागि अनलक।'
   }
 };
 
-// Format: SAM + 3 random digits (1-10 range mapped into 3-digit suffix for display/entry)
 export function generateSamCodeHint(tierId) {
   const n1 = Math.floor(Math.random() * 10) + 1;
   const n2 = Math.floor(Math.random() * 10) + 1;
@@ -77,7 +76,7 @@ export function validateTierAmount(tierId, amountNpr) {
   const amt = Number(amountNpr);
   if (!tier) return { ok: false, error: 'योजना मिलेन।' };
   if (!Number.isFinite(amt) || amt < tier.minNpr) {
-    return { ok: false, error: `कम्तीमा NPR ${tier.minNpr}+ हाल्नुपर्छ।` };
+    return { ok: false, error: `कम्तीमा NPR ${tier.minNpr}+ हाल्नुपर्छ (कम रकम स्वीकार हुँदैन)।` };
   }
   return { ok: true, amount: amt, tier };
 }
@@ -98,16 +97,14 @@ export async function verifyCodeRemoteOrServer({ tierId, labId, amountNpr, txnRe
 
   const cleanCode = String(code || '').trim().toUpperCase();
   const cleanRef = String(txnRef || '').trim();
-  if (cleanRef.length < 4) return { ok: false, error: 'Transaction ID/Ref लेख्नुहोस्।' };
-  if (!/^SAM[T1F]-\d{1,3}$/.test(cleanCode) && cleanCode.length < 4) {
-    return { ok: false, error: 'मान्य SAM कोड लेख्नुहोस्।' };
-  }
+  if (cleanRef.length < 4) return { ok: false, error: 'eSewa Transaction ID / Ref लेख्नुहोस्।' };
+  if (cleanCode.length < 4) return { ok: false, error: 'मान्य SAM कोड लेख्नुहोस्।' };
 
   const verifyUrl = import.meta.env.VITE_VERIFY_URL || '';
   if (!verifyUrl) {
     return {
       ok: false,
-      error: 'VITE_VERIFY_URL सेट छैन। सुरक्षित verification को लागि backend/SMS/Email प्रणाली जोड्नुहोस्।'
+      error: 'Verification server (VITE_VERIFY_URL) सेट छैन। भुक्तानीपछि प्राप्त कोड प्रमाणित गर्न सर्भर जोड्नुहोस्।'
     };
   }
 
