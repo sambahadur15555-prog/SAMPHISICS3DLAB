@@ -5,13 +5,14 @@ export const FREE_LAB_ID = 'pendulum-3d';
 export const ESEWA_MERCHANT = {
   name: 'Sam Bahadur Thapa',
   esewaId: '9747581964',
-  qrPath: './esewa-qr.png'
+  qrPath: './esewa-qr.jpg',
+  iconPath: './app-icon.svg'
 };
 
 export const PRICING_TIERS = {
   test_pass: {
     id: 'test_pass',
-    title: 'Test Pass (24h)',
+    title: 'Test Update (24h)',
     minNpr: 25,
     codeCount: 4,
     durationMs: 24 * 60 * 60 * 1000,
@@ -76,19 +77,18 @@ export function validateTierAmount(tierId, amountNpr) {
   const amt = Number(amountNpr);
   if (!tier) return { ok: false, error: 'योजना मिलेन।' };
   if (!Number.isFinite(amt) || amt < tier.minNpr) {
-    return { ok: false, error: `कम्तीमा NPR ${tier.minNpr}+ हाल्नुपर्छ (कम रकम स्वीकार हुँदैन)।` };
+    return { ok: false, error: `कम्तीमा NPR ${tier.minNpr}+ हाल्नुपर्छ।` };
   }
   return { ok: true, amount: amt, tier };
 }
 
 export async function requestLocalNotify(title, body) {
   try {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(title, { body });
+    if ('Notification' in window) {
+      if (Notification.permission === 'default') await Notification.requestPermission();
+      if (Notification.permission === 'granted') new Notification(title, { body });
     }
-  } catch {
-    // ignore in restricted WebView
-  }
+  } catch {}
 }
 
 export async function verifyCodeRemoteOrServer({ tierId, labId, amountNpr, txnRef, code }) {
@@ -97,15 +97,14 @@ export async function verifyCodeRemoteOrServer({ tierId, labId, amountNpr, txnRe
 
   const cleanCode = String(code || '').trim().toUpperCase();
   const cleanRef = String(txnRef || '').trim();
-  if (cleanRef.length < 4) return { ok: false, error: 'eSewa Transaction ID / Ref लेख्नुहोस्।' };
-  if (cleanCode.length < 4) return { ok: false, error: 'मान्य SAM कोड लेख्नुहोस्।' };
+  if (cleanRef.length < 4) return { ok: false, error: 'Transaction ID/Ref लेख्नुहोस्।' };
+  if (!/^SAM[T1F]-\d{1,3}$/.test(cleanCode) && cleanCode.length < 4) {
+    return { ok: false, error: 'मान्य SAM कोड लेख्नुहोस्।' };
+  }
 
   const verifyUrl = import.meta.env.VITE_VERIFY_URL || '';
   if (!verifyUrl) {
-    return {
-      ok: false,
-      error: 'Verification server (VITE_VERIFY_URL) सेट छैन। भुक्तानीपछि प्राप्त कोड प्रमाणित गर्न सर्भर जोड्नुहोस्।'
-    };
+    return { ok: false, error: 'VITE_VERIFY_URL सेट छैन; server verification आवश्यक छ।' };
   }
 
   try {
@@ -115,9 +114,7 @@ export async function verifyCodeRemoteOrServer({ tierId, labId, amountNpr, txnRe
       body: JSON.stringify({ tierId, labId, amountNpr: check.amount, txnRef: cleanRef, code: cleanCode })
     });
     const data = await res.json();
-    if (!res.ok || !data.valid) {
-      return { ok: false, error: data.error || 'कोड प्रमाणित भएन।' };
-    }
+    if (!res.ok || !data.valid) return { ok: false, error: data.error || 'कोड प्रमाणित भएन।' };
   } catch {
     return { ok: false, error: 'Verification server सँग जोडिन सकिएन।' };
   }
