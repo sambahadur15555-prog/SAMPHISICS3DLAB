@@ -93,16 +93,7 @@ function buildControls(lab) {
 }
 
 function loadLab(lab) {
-  if (lab && !isLabUnlocked(lab.id)) {
-    openPaymentModal({
-      lab,
-      onUnlocked: () => {
-        if (typeof renderCurrentLab === "function") renderCurrentLab(lab);
-        else location.reload();
-      }
-    });
-    return;
-  }
+  // v0.0.1: All 33 labs unlocked for initial release
 
   running = false;
   acc = 0;
