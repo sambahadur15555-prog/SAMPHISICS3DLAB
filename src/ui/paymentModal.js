@@ -2,8 +2,11 @@ import {
   MERCHANT,
   COUNTRIES,
   PRICING_TIERS,
+  I18N,
+  isValidTxnRef,
+  normalizeRef,
   validateAmount,
-  buildSmsHref,
+  buildSmsPayload,
   verifyEnteredCode
 } from '../core/monetization.js';
 
@@ -42,12 +45,11 @@ export function openPaymentModal({ lab, onUnlocked }) {
   modal.appendChild(card);
   document.body.appendChild(modal);
 
-  function close() {
-    modal.remove();
-  }
+  const close = () => modal.remove();
 
   function render() {
     const country = COUNTRIES.find(c => c.code === state.countryCode) || COUNTRIES[0];
+    const t = I18N[country.lang] || I18N.en;
     const tier = PRICING_TIERS[state.tierId];
     const pct = (state.step / 5) * 100;
 
@@ -55,61 +57,47 @@ export function openPaymentModal({ lab, onUnlocked }) {
 
     if (state.step === 1) {
       bodyHtml = `
-        <h4 style="margin:0 0 10px;color:#ffd166;">Step 1: Choose Plan & Country</h4>
-        <label style="font-size:12px;display:block;margin-bottom:4px;">Plan</label>
+        <h4 style="margin:0 0 10px;color:#ffd166;">${t.s1}</h4>
         <select id="pw-tier" style="width:100%;padding:10px;border-radius:10px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:12px;">
-          <option value="test_pass" ${state.tierId === 'test_pass' ? 'selected' : ''}>Test Pass — NPR 25+ (4-char code)</option>
-          <option value="single_lab" ${state.tierId === 'single_lab' ? 'selected' : ''}>One Lab Update — NPR 99+ (6-char code)</option>
-          <option value="full_bundle" ${state.tierId === 'full_bundle' ? 'selected' : ''}>Full Lab Update — NPR 399+ (7-char code)</option>
+          <option value="test_pass" ${state.tierId === 'test_pass' ? 'selected' : ''}>Test Pass — NPR 25+ (4-char)</option>
+          <option value="single_lab" ${state.tierId === 'single_lab' ? 'selected' : ''}>One Lab — NPR 99+ (6-char)</option>
+          <option value="full_bundle" ${state.tierId === 'full_bundle' ? 'selected' : ''}>Full Bundle — NPR 399+ (7-char)</option>
         </select>
-
-        <label style="font-size:12px;display:block;margin-bottom:4px;">Country</label>
         <select id="pw-country" style="width:100%;padding:10px;border-radius:10px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:16px;">
           ${COUNTRIES.map(c => `<option value="${c.code}" ${c.code === state.countryCode ? 'selected' : ''}>${c.name} (${c.currency})</option>`).join('')}
         </select>
-
-        <button id="pw-next1" style="width:100%;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">
-          Next: Choose Account →
-        </button>
+        <button id="pw-next1" style="width:100%;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">${t.makePay.replace('Make a Payment', 'Next')}</button>
       `;
     } else if (state.step === 2) {
       bodyHtml = `
-        <h4 style="margin:0 0 10px;color:#ffd166;">Step 2: What do you have?</h4>
-        <div style="font-size:12px;color:#9fc8e3;margin-bottom:10px;">
-          Plan: <b>${tier.title}</b> (Min NPR ${tier.minNpr}+) · Country: <b>${country.name}</b>
-        </div>
+        <h4 style="margin:0 0 10px;color:#ffd166;">${t.s2}</h4>
         <select id="pw-method" style="width:100%;padding:10px;border-radius:10px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:14px;">
           ${country.methods.map(m => `<option value="${m}" ${m === state.method ? 'selected' : ''}>${m}</option>`).join('')}
         </select>
         <div style="display:flex;gap:8px;">
-          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;font-weight:600;">← Back</button>
-          <button id="pw-make" style="flex:2;padding:11px;border-radius:10px;border:0;background:#ffd166;color:#1b1404;font-weight:700;">Make a Payment →</button>
+          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;">← Back</button>
+          <button id="pw-make" style="flex:2;padding:11px;border-radius:10px;border:0;background:#ffd166;color:#1b1404;font-weight:700;">${t.makePay}</button>
         </div>
       `;
     } else if (state.step === 3) {
       const launchUrl = getAppLaunchUrl(state.method);
       bodyHtml = `
-        <h4 style="margin:0 0 8px;color:#ffd166;">Step 3: Pay with ${state.method}</h4>
-        <div style="font-size:12px;color:#9fc8e3;margin-bottom:8px;">
-          Merchant: <b>${MERCHANT.name}</b> · eSewa: <b>${MERCHANT.phone}</b><br/>
-          Minimum required: <b>NPR ${tier.minNpr}+</b>
+        <h4 style="margin:0 0 8px;color:#ffd166;">${t.s3}</h4>
+        <div style="font-size:12px;color:#9fc8e3;margin-bottom:8px;">${MERCHANT.name} · ${MERCHANT.phone} · Min NPR ${tier.minNpr}+</div>
+        ${launchUrl ? `<a href="${launchUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:9px;border-radius:10px;background:#45d18b;color:#052014;font-weight:700;text-decoration:none;margin-bottom:10px;">Open ${state.method}</a>` : ''}
+        <div style="background:#081622;padding:8px;border-radius:10px;text-align:center;margin-bottom:10px;">
+          <img src="${MERCHANT.qrPath}" alt="QR" style="max-width:165px;width:100%;border-radius:8px;margin:0 auto;display:block;" />
         </div>
-        ${launchUrl ? `<a id="pw-open-app" href="${launchUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:10px;border-radius:10px;background:#45d18b;color:#052014;font-weight:700;text-decoration:none;margin-bottom:10px;">Open ${state.method} App / Web</a>` : ''}
-        <div style="background:#081622;padding:10px;border-radius:10px;text-align:center;margin-bottom:10px;">
-          <img src="${MERCHANT.qrPath}" alt="eSewa QR" style="max-width:175px;width:100%;border-radius:8px;margin:0 auto;display:block;" />
-        </div>
-        <label style="font-size:12px;display:block;margin-bottom:4px;">तिरेको रकम (NPR ${tier.minNpr}+)</label>
         <input id="pw-amt" type="number" min="${tier.minNpr}" value="${Math.max(state.amount, tier.minNpr)}" style="width:100%;padding:10px;border-radius:10px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:8px;box-sizing:border-box;" />
-        <label style="font-size:12px;display:block;margin-bottom:4px;">Payment Ref / Txn ID</label>
-        <input id="pw-ref" type="text" value="${state.txnRef}" placeholder="उदा. 0ABC123XYZ" style="width:100%;padding:10px;border-radius:10px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:8px;box-sizing:border-box;" />
+        <input id="pw-ref" type="text" value="${state.txnRef}" placeholder="Txn / Ref ID (e.g. TXN984512)" style="width:100%;padding:10px;border-radius:10px;background:#132e45;color:#fff;border:1px solid #35678c;margin-bottom:8px;box-sizing:border-box;text-transform:uppercase;" />
         <div id="pw-err" style="font-size:12px;color:#ff8a8a;min-height:18px;margin-bottom:8px;"></div>
         <div style="display:flex;gap:8px;">
-          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;font-weight:600;">← Back</button>
-          <button id="pw-next3" style="flex:2;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">Payment Done → SMS</button>
+          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;">← Back</button>
+          <button id="pw-next3" style="flex:2;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">Next → SMS</button>
         </div>
       `;
     } else if (state.step === 4) {
-      const smsHref = buildSmsHref({
+      const sms = buildSmsPayload({
         country: country.name,
         method: state.method,
         tierId: state.tierId,
@@ -118,47 +106,43 @@ export function openPaymentModal({ lab, onUnlocked }) {
         txnRef: state.txnRef
       });
       bodyHtml = `
-        <h4 style="margin:0 0 8px;color:#ffd166;">Step 4: Send SMS Verification</h4>
-        <p style="font-size:12px;color:#9fc8e3;margin:0 0 12px;">
-          तपाईंको भुक्तानी विवरण तयार छ। अब <b>Send SMS</b> थिचेर <b>${MERCHANT.phone}</b> मा सन्देश पठाउनुहोस्।
-        </p>
-        <a id="pw-sms" href="${smsHref}" style="display:block;text-align:center;width:100%;padding:12px;border-radius:10px;background:#ffd166;color:#1b1404;font-weight:700;text-decoration:none;margin-bottom:12px;box-sizing:border-box;">
-          Send SMS to ${MERCHANT.phone} (SamLab)
-        </a>
+        <h4 style="margin:0 0 8px;color:#ffd166;">${t.s4}</h4>
+        <div style="background:#081622;padding:10px;border-radius:10px;font-size:12px;color:#b8d9f0;margin-bottom:10px;word-break:break-word;">${sms.text}</div>
+        <a href="${sms.href}" style="display:block;text-align:center;padding:11px;border-radius:10px;background:#ffd166;color:#1b1404;font-weight:700;text-decoration:none;margin-bottom:8px;">${t.sendSms}</a>
+        <button id="pw-copy" style="width:100%;padding:9px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;margin-bottom:10px;">${t.copySms}</button>
+        <div id="pw-copied" style="font-size:12px;color:#8ce9c0;min-height:16px;margin-bottom:8px;"></div>
         <div style="display:flex;gap:8px;">
-          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;font-weight:600;">← Back</button>
-          <button id="pw-next4" style="flex:2;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">I Sent SMS → Enter Code</button>
+          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;">← Back</button>
+          <button id="pw-next4" style="flex:2;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">Next → Code</button>
         </div>
       `;
     } else {
       bodyHtml = `
-        <h4 style="margin:0 0 8px;color:#ffd166;">Step 5: Enter ${tier.codeLen}-Char Code</h4>
-        <p style="font-size:12px;color:#9fc8e3;margin:0 0 10px;">
-          SMS बाट आएको <b>${tier.codeLen} अक्षर/अंकको</b> Update Code यहाँ हाल्नुहोस्:
-        </p>
+        <h4 style="margin:0 0 8px;color:#ffd166;">${t.s5}</h4>
+        <div style="font-size:12px;color:#9fc8e3;margin-bottom:8px;">Ref: <b>${state.txnRef}</b> · Required: <b>${tier.codeLen} chars</b></div>
         <input id="pw-code" type="text" maxlength="${tier.codeLen}" value="${state.code}" placeholder="${tier.codeLen}-CHAR CODE" style="width:100%;padding:12px;border-radius:10px;background:#132e45;color:#8ce9c0;border:1px solid #35678c;margin-bottom:8px;box-sizing:border-box;text-transform:uppercase;font-size:16px;text-align:center;letter-spacing:2px;" />
         <div id="pw-err" style="font-size:12px;color:#ff8a8a;min-height:18px;margin-bottom:10px;"></div>
         <div style="display:flex;gap:8px;">
-          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;font-weight:600;">← Back</button>
-          <button id="pw-unlock" style="flex:2;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">Update Lab & Unlock</button>
+          <button id="pw-back" style="flex:1;padding:11px;border-radius:10px;border:1px solid #35678c;background:#132e45;color:#fff;">← Back</button>
+          <button id="pw-unlock" style="flex:2;padding:11px;border-radius:10px;border:0;background:#45d18b;color:#052014;font-weight:700;">${t.unlock}</button>
         </div>
       `;
     }
 
     card.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-size:12px;color:#9fc8e3;"><b>${lab?.title || 'Physics Lab'}</b> · Step ${state.step}/5</div>
+        <div style="font-size:12px;color:#9fc8e3;"><b>${t.title}</b> · ${state.step}/5</div>
         <button id="pw-x" style="background:#193952;color:#fff;border:0;border-radius:8px;padding:5px 9px;">✕</button>
       </div>
       <div style="height:5px;background:#132e45;border-radius:99px;overflow:hidden;margin-bottom:14px;">
-        <div style="height:100%;width:${pct}%;background:#45d18b;transition:width .2s;"></div>
+        <div style="height:100%;width:${pct}%;background:#45d18b;"></div>
       </div>
       ${bodyHtml}
     `;
 
     card.querySelector('#pw-x').onclick = close;
-    const backBtn = card.querySelector('#pw-back');
-    if (backBtn) backBtn.onclick = () => { state.step = Math.max(1, state.step - 1); render(); };
+    const back = card.querySelector('#pw-back');
+    if (back) back.onclick = () => { state.step = Math.max(1, state.step - 1); render(); };
 
     if (state.step === 1) {
       card.querySelector('#pw-next1').onclick = () => {
@@ -179,26 +163,39 @@ export function openPaymentModal({ lab, onUnlocked }) {
     } else if (state.step === 3) {
       card.querySelector('#pw-next3').onclick = () => {
         const amt = Number(card.querySelector('#pw-amt').value);
-        const ref = card.querySelector('#pw-ref').value.trim();
+        const ref = normalizeRef(card.querySelector('#pw-ref').value);
         const err = card.querySelector('#pw-err');
         const v = validateAmount(state.tierId, amt);
         if (!v.ok) { err.textContent = v.error; return; }
-        if (ref.length < 4) { err.textContent = 'Payment Ref / Txn ID लेख्नुहोस् (कम्तीमा ४ अक्षर)।'; return; }
+        if (!isValidTxnRef(ref)) { err.textContent = t.badRef; return; }
         state.amount = amt;
         state.txnRef = ref;
         state.step = 4;
         render();
       };
     } else if (state.step === 4) {
-      card.querySelector('#pw-next4').onclick = () => {
-        state.step = 5;
-        render();
+      const sms = buildSmsPayload({
+        country: country.name,
+        method: state.method,
+        tierId: state.tierId,
+        labTitle: lab?.title || 'Physics Lab',
+        amount: `${state.amount} ${country.currency}`,
+        txnRef: state.txnRef
+      });
+      card.querySelector('#pw-copy').onclick = async () => {
+        try { await navigator.clipboard?.writeText(sms.text); } catch {}
+        card.querySelector('#pw-copied').textContent = `Copied: ${sms.text}`;
       };
+      card.querySelector('#pw-next4').onclick = () => { state.step = 5; render(); };
     } else {
       card.querySelector('#pw-unlock').onclick = () => {
-        state.code = card.querySelector('#pw-code').value;
-        const res = verifyEnteredCode({ tierId: state.tierId, labId: lab?.id, code: state.code });
-        if (!res.ok) { card.querySelector('#pw-err').textContent = res.error; return; }
+        const res = verifyEnteredCode({
+          tierId: state.tierId,
+          labId: lab?.id,
+          txnRef: state.txnRef,
+          code: card.querySelector('#pw-code').value
+        });
+        if (!res.ok) { card.querySelector('#pw-err').textContent = res.error || t.badCode; return; }
         close();
         onUnlocked?.(res.entitlements);
       };
